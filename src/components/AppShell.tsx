@@ -102,7 +102,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </div>
           )}
-          {loading ? <Spinner /> : children}
+          {loading && <Spinner />}
+          <div hidden={loading}>{children}</div>
         </main>
       </div>
     </div>
