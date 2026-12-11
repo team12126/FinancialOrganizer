@@ -8,7 +8,7 @@ Internal web app for the CrabBots robotics team. It replaces the Google Sheets b
 
 You need [Node.js 20+](https://nodejs.org) and a free [Supabase](https://supabase.com) project.
 
-1. **Create the database.** In Supabase, open **SQL Editor** and paste in all of `supabase\migrations\0001_init.sql` and run it. Then do the same with `0002_grants.sql` in a new snippet.
+1. **Create the database.** In Supabase, open **SQL Editor** and paste in all of `supabase\migrations\0001_init.sql` and run it. Then run `0002_grants.sql` and `0003_sections.sql` the same way, each in a new snippet.
 2. **Configure auth.** Go to **Authentication → URL Configuration**. Set *Site URL* to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to *Redirect URLs*. To skip email confirmation for team accounts, turn off **Authentication → Providers → Email → Confirm email**.
 3. **Add your keys.**
    ```cmd

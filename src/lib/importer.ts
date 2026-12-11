@@ -6,6 +6,7 @@ import { emptyPart } from "./types";
 export type FieldKey = keyof PartInput | "total_price";
 
 export const IMPORT_FIELDS: { key: FieldKey; label: string; required?: boolean; synonyms: string[] }[] = [
+  { key: "section", label: "Section", synonyms: ["section", "tab", "sheet"] },
   { key: "name", label: "Part Name", required: true, synonyms: ["partname", "part", "item", "itemname", "name", "component", "componentname"] },
   { key: "description", label: "Description", synonyms: ["description", "desc", "details", "itemdescription"] },
   { key: "subsystem", label: "Subsystem", synonyms: ["subsystem", "system", "mechanism", "assembly", "category"] },
@@ -115,6 +116,7 @@ export function normalizeRow(cells: string[], mapping: Mapping, rowNumber: numbe
   const extraNotes: string[] = [];
   const part = emptyPart();
 
+  part.section = get("section");
   part.name = get("name");
   if (!part.name) errors.push("Missing part name");
   part.description = get("description");
@@ -177,17 +179,20 @@ export function normalizeRow(cells: string[], mapping: Mapping, rowNumber: numbe
   return { rowNumber, part, sheetTotal, errors, warnings };
 }
 
-const dupKey = (p: Pick<Part, "name" | "vendor" | "subsystem">) =>
-  [p.name, p.vendor, p.subsystem].map((s) => (s ?? "").trim().toLowerCase()).join("|");
+const dupKey = (p: Pick<Part, "section" | "name" | "vendor" | "subsystem">) =>
+  [p.section, p.name, p.vendor, p.subsystem].map((s) => (s ?? "").trim().toLowerCase()).join("|");
 
 /** Builds import rows from parsed CSV, flagging duplicate names in the file and parts that already exist. */
-export function buildImport(rows: string[][], headerRow: number, mapping: Mapping, existing: Part[]) {
+/** Rows without a Section column value go into `section` (the tab being imported into). */
+export function buildImport(rows: string[][], headerRow: number, mapping: Mapping, existing: Part[], section = "Robot") {
   const out: ImportRow[] = [];
   let blank = 0;
   for (let i = headerRow + 1; i < rows.length; i++) {
     const r = normalizeRow(rows[i], mapping, i + 1);
-    if (r) out.push(r);
-    else blank++;
+    if (r) {
+      r.part.section ||= section;
+      out.push(r);
+    } else blank++;
   }
   const nameCount = new Map<string, number>();
   for (const r of out) {

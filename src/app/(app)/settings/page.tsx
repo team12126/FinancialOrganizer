@@ -21,8 +21,8 @@ export default function SettingsPage() {
       <PageHeader title="Settings" subtitle="Account, team roles and spreadsheet data." />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
-        <Card className="p-4">
-          <h2 className="mb-3 font-medium">Your account</h2>
+        <Card className="p-5">
+          <h2 className="mb-3 text-[15px] font-semibold">Your account</h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted">Name</dt>
             <dd>{me?.name}</dd>
@@ -36,8 +36,8 @@ export default function SettingsPage() {
 
         {isStaff && (
           <Card className="overflow-hidden">
-            <div className="p-4">
-              <h2 className="font-medium">Team members</h2>
+            <div className="px-5 py-4">
+              <h2 className="text-[15px] font-semibold">Team members</h2>
               <p className="text-xs text-muted">{isMentor ? "Mentors assign roles. Changes take effect on the member's next page load." : "Only mentors can change roles."}</p>
             </div>
             <div className="max-h-96 overflow-auto">
@@ -80,10 +80,10 @@ export default function SettingsPage() {
       </div>
 
       {isStaff && (
-        <Card className="mt-4 p-4">
+        <Card className="mt-4 p-5">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="font-medium">Import BOM from CSV</h2>
+              <h2 className="text-[15px] font-semibold">Import BOM from CSV</h2>
               <p className="text-xs text-muted">Column names, currency symbols, blank cells and quoted commas are handled. Nothing is imported until you confirm.</p>
             </div>
             <Button onClick={() => downloadCsv("crabbots-bom-full.csv", bomExportRows(parts))}>

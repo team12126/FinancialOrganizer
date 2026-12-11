@@ -2,7 +2,7 @@
 import { Trash2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { CART_VENDORS, money, partTotal } from "@/lib/finance";
-import { PRICE_STATUSES, PURCHASING_STATUSES, emptyPart, type Part, type PartInput } from "@/lib/types";
+import { DEFAULT_SECTIONS, PRICE_STATUSES, PURCHASING_STATUSES, emptyPart, type Part, type PartInput } from "@/lib/types";
 import { useData } from "./DataProvider";
 import { Button, Field, Modal } from "./ui";
 
@@ -15,22 +15,25 @@ export function useSuggestions() {
     () => ({
       vendors: [...new Set([...CART_VENDORS, ...parts.map((p) => p.vendor).filter(Boolean)])].sort(),
       subsystems: [...new Set(parts.map((p) => p.subsystem).filter(Boolean))].sort(),
+      sections: [...new Set([...DEFAULT_SECTIONS, ...parts.map((p) => p.section).filter(Boolean)])],
     }),
     [parts],
   );
 }
 
 export function SuggestionLists() {
-  const { vendors, subsystems } = useSuggestions();
+  const { vendors, subsystems, sections } = useSuggestions();
   return (
     <>
       <datalist id="vendor-list">{vendors.map((v) => <option key={v} value={v} />)}</datalist>
+      <datalist id="section-list">{sections.map((v) => <option key={v} value={v} />)}</datalist>
       <datalist id="subsystem-list">{subsystems.map((v) => <option key={v} value={v} />)}</datalist>
     </>
   );
 }
 
 export function validatePart(p: PartInput): string | null {
+  if (!p.section.trim()) return "Section is required";
   if (!p.name.trim()) return "Part name is required";
   if (!Number.isFinite(p.quantity) || p.quantity < 0) return "Quantity must be 0 or more";
   if (!Number.isFinite(p.unit_price) || p.unit_price < 0) return "Unit price must be 0 or more";
@@ -38,10 +41,10 @@ export function validatePart(p: PartInput): string | null {
   return null;
 }
 
-export function PartForm({ part, onClose }: { part?: Part; onClose: () => void }) {
+export function PartForm({ part, section, onClose }: { part?: Part; section?: string; onClose: () => void }) {
   const { savePart, isStaff, payments, addPayment, deletePayment } = useData();
   const [form, setForm] = useState<PartInput>(() => {
-    if (!part) return emptyPart();
+    if (!part) return emptyPart(section);
     const { id: _i, created_at: _c, updated_at: _u, request_id: _r, ...rest } = part;
     void [_i, _c, _u, _r];
     return rest;
@@ -53,7 +56,7 @@ export function PartForm({ part, onClose }: { part?: Part; onClose: () => void }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const clean = { ...form, name: form.name.trim(), product_url: form.product_url.trim() };
+    const clean = { ...form, section: form.section.trim(), name: form.name.trim(), product_url: form.product_url.trim() };
     const err = validatePart(clean);
     if (err) return setError(err);
     // Moving to Ordered/Arrived stamps today's date if none was entered.
@@ -74,10 +77,13 @@ export function PartForm({ part, onClose }: { part?: Part; onClose: () => void }
       <SuggestionLists />
       <form onSubmit={submit}>
         <fieldset disabled={readOnly} className="grid gap-3 sm:grid-cols-6">
-          <Field label="Part name *" className="sm:col-span-3">
+          <Field label="Section *" className="sm:col-span-2">
+            <input list="section-list" value={form.section} onChange={(e) => set("section", e.target.value)} required />
+          </Field>
+          <Field label="Part name *" className="sm:col-span-2">
             <input value={form.name} onChange={(e) => set("name", e.target.value)} required />
           </Field>
-          <Field label="Subsystem" className="sm:col-span-3">
+          <Field label="Subsystem" className="sm:col-span-2">
             <input list="subsystem-list" value={form.subsystem} onChange={(e) => set("subsystem", e.target.value)} />
           </Field>
           <Field label="Description" className="sm:col-span-6">
@@ -90,10 +96,10 @@ export function PartForm({ part, onClose }: { part?: Part; onClose: () => void }
             <input type="url" value={form.product_url} onChange={(e) => set("product_url", e.target.value)} placeholder="https://" />
           </Field>
           <Field label="Quantity">
-            <input type="number" min={0} step="any" value={form.quantity} onChange={(e) => set("quantity", e.target.valueAsNumber)} required />
+            <input type="number" min={0} step="any" value={Number.isNaN(form.quantity) ? "" : form.quantity} onChange={(e) => set("quantity", e.target.valueAsNumber)} required />
           </Field>
           <Field label="Unit price ($)">
-            <input type="number" min={0} step="0.01" value={form.unit_price} onChange={(e) => set("unit_price", e.target.valueAsNumber)} required />
+            <input type="number" min={0} step="0.01" value={Number.isNaN(form.unit_price) ? "" : form.unit_price} onChange={(e) => set("unit_price", e.target.valueAsNumber)} required />
           </Field>
           <Field label="Total">
             <div className="num py-1.5 font-semibold text-accent">{money(Number.isFinite(total) ? total : 0)}</div>
@@ -140,7 +146,7 @@ export function PartForm({ part, onClose }: { part?: Part; onClose: () => void }
       {part && isStaff && (
         <div className="mt-6 border-t border-line pt-4">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-medium">Payments</h3>
+            <h3 className="text-[15px] font-semibold">Payments</h3>
             <span className="num text-sm text-muted">
               Paid <span className="text-white">{money(paid)}</span> of {money(partTotal(part))} · Outstanding{" "}
               <span className="text-accent">{money(Math.max(0, partTotal(part) - paid))}</span>
@@ -153,6 +159,7 @@ export function PartForm({ part, onClose }: { part?: Part; onClose: () => void }
               <span className="truncate text-muted">{[p.payment_reference, p.notes].filter(Boolean).join(" · ")}</span>
               <Button
                 variant="ghost"
+                size="icon"
                 className="ml-auto"
                 aria-label="Delete payment"
                 onClick={() => confirm(`Delete payment of ${money(Number(p.amount))}?`) && deletePayment(p.id)}

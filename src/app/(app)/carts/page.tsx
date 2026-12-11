@@ -1,12 +1,12 @@
 "use client";
-import { CheckCheck, Download, ExternalLink, PackageCheck } from "lucide-react";
+import { CheckCheck, ChevronRight, Download, ExternalLink, PackageCheck, ShoppingCart, Truck } from "lucide-react";
 import { useMemo } from "react";
 import { useData } from "@/components/DataProvider";
 import { useSuggestions } from "@/components/PartForm";
-import { Button, Card, Money, PageHeader, Price, Stat, StatusBadge, Td, Th } from "@/components/ui";
+import { Button, Card, Kpis, Money, PageHeader, Price, StatusBadge, StatusSelect, Td, Th } from "@/components/ui";
 import { downloadCsv } from "@/lib/csv";
 import { buildCarts, money, partTotal, sumTotals } from "@/lib/finance";
-import { PURCHASING_STATUSES, type Part } from "@/lib/types";
+import type { Part } from "@/lib/types";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -37,9 +37,7 @@ export default function CartsPage() {
 
   const statusCell = (p: Part) =>
     isStaff ? (
-      <select value={p.purchasing_status} onChange={(e) => setStatus(p, e.target.value as Part["purchasing_status"])} className="py-1 text-xs" aria-label={`Status of ${p.name}`}>
-        {PURCHASING_STATUSES.map((s) => <option key={s}>{s}</option>)}
-      </select>
+      <StatusSelect value={p.purchasing_status} onChange={(e) => setStatus(p, e.target.value as Part["purchasing_status"])} aria-label={`Status of ${p.name}`} />
     ) : (
       <StatusBadge status={p.purchasing_status} />
     );
@@ -55,24 +53,39 @@ export default function CartsPage() {
           </Button>
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <Stat label="To order, all vendors" value={money(toOrder)} accent hint={`${carts.reduce((n, c) => n + c.items.length, 0)} parts in Need or Approved`} />
-        <Stat label="Ordered, awaiting arrival" value={money(awaiting)} hint={`${carts.reduce((n, c) => n + c.ordered.length, 0)} parts`} />
-      </div>
+      <Kpis
+        className="mb-6"
+        items={[
+          {
+            label: "To order, all vendors",
+            icon: <ShoppingCart className="size-4" />,
+            value: money(toOrder),
+            emphasis: true,
+            sub: `${carts.reduce((n, c) => n + c.items.length, 0)} parts in Need or Approved`,
+          },
+          { label: "Ordered, awaiting arrival", icon: <Truck className="size-4" />, value: money(awaiting), sub: `${carts.reduce((n, c) => n + c.ordered.length, 0)} parts` },
+        ]}
+      />
 
       <div className="flex flex-col gap-4">
-        {carts.map((c) => (
+        {carts.map((c) =>
+          !c.items.length && !c.ordered.length ? (
+            <Card key={c.vendor} className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm">
+              <span className="font-medium">{c.vendor}</span>
+              <span className="text-muted">Nothing to order</span>
+            </Card>
+          ) : (
           <Card key={c.vendor} className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
               <div>
-                <h2 className="font-semibold">{c.vendor}</h2>
+                <h2 className="text-[15px] font-semibold">{c.vendor}</h2>
                 <p className="text-xs text-muted">
                   {c.items.length} to order{c.ordered.length > 0 && ` · ${c.ordered.length} ordered`}
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-sm text-muted">
-                  Subtotal <Money value={c.subtotal} className="ml-1 text-lg font-semibold text-accent" />
+                <span className="flex items-baseline gap-2 text-sm text-muted">
+                  Subtotal <Money value={c.subtotal} className="text-lg font-semibold text-accent" />
                 </span>
                 {isStaff && c.items.length > 0 && (
                   <Button
@@ -105,11 +118,11 @@ export default function CartsPage() {
                   </thead>
                   <tbody>
                     {c.items.map((p) => (
-                      <tr key={p.id}>
+                      <tr key={p.id} className="transition-colors duration-100 hover:bg-panel2/40">
                         <Td>
                           <span className="font-medium">{p.name}</span>
                           {p.product_url && (
-                            <a href={p.product_url} target="_blank" rel="noopener noreferrer" className="ml-1.5 inline-block text-muted hover:text-accent" aria-label="Product page">
+                            <a href={p.product_url} target="_blank" rel="noopener noreferrer" className="ml-1.5 inline-block rounded text-muted transition-colors hover:text-accent" aria-label={`Product page for ${p.name}`}>
                               <ExternalLink className="size-3.5" />
                             </a>
                           )}
@@ -119,7 +132,7 @@ export default function CartsPage() {
                         <Td className="text-right">
                           <Price value={Number(p.unit_price)} status={p.price_status} />
                         </Td>
-                        <Td className="text-right font-medium">
+                        <Td className="text-right font-semibold">
                           <Price value={partTotal(p)} status={p.price_status} />
                         </Td>
                         <Td>
@@ -127,7 +140,7 @@ export default function CartsPage() {
                         </Td>
                         {isStaff && (
                           <Td>
-                            <select value={c.vendor} onChange={(e) => savePart({ vendor: e.target.value }, p.id)} className="py-1 text-xs" aria-label={`Move ${p.name} to vendor`}>
+                            <select value={c.vendor} onChange={(e) => savePart({ vendor: e.target.value }, p.id)} className="py-1 text-xs" title="Move to another vendor's cart" aria-label={`Move ${p.name} to vendor`}>
                               {[...new Set([c.vendor, ...vendors])].map((v) => <option key={v}>{v}</option>)}
                             </select>
                           </Td>
@@ -138,12 +151,16 @@ export default function CartsPage() {
                 </table>
               </div>
             ) : (
-              <p className="px-4 py-4 text-sm text-muted">Nothing left to order from {c.vendor}.</p>
+              <p className="px-5 py-4 text-sm text-muted">Everything from {c.vendor} has been ordered.</p>
             )}
             {c.ordered.length > 0 && (
-              <details className="border-t border-line bg-panel2/40">
-                <summary className="flex cursor-pointer items-center gap-2 px-4 py-2 text-sm text-muted hover:text-white">
-                  <PackageCheck className="size-4" /> Ordered, awaiting arrival: {c.ordered.length} parts · {money(c.orderedTotal)}
+              <details className="group border-t border-line bg-panel2/30">
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm text-muted transition-colors hover:text-white">
+                  <ChevronRight className="size-4 transition-transform duration-150 group-open:rotate-90" />
+                  <PackageCheck className="size-4" /> Ordered, awaiting arrival
+                  <span className="num ml-auto">
+                    {c.ordered.length} parts · {money(c.orderedTotal)}
+                  </span>
                 </summary>
                 <table className="w-full text-sm">
                   <tbody>
@@ -165,7 +182,8 @@ export default function CartsPage() {
               </details>
             )}
           </Card>
-        ))}
+          ),
+        )}
       </div>
     </>
   );

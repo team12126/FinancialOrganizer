@@ -1,10 +1,10 @@
 "use client";
-import { Bot, ClipboardList, LayoutDashboard, ListTree, LogOut, Settings, ShoppingCart, Wallet } from "lucide-react";
+import { AlertTriangle, Bot, ClipboardList, LayoutDashboard, ListTree, LogOut, RotateCw, Settings, ShoppingCart, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useData } from "./DataProvider";
-import { Button, Spinner, cx } from "./ui";
+import { Button, PageSkeleton, cx } from "./ui";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -31,7 +31,7 @@ function Logo() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { me, isStaff, loading, loadError, signOut, requests } = useData();
+  const { me, isStaff, loading, loadError, signOut, requests, reload } = useData();
   const pendingCount = requests.filter((r) => r.status === "pending").length;
   const items = NAV.filter((n) => !n.staff || isStaff);
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -46,8 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={href}
               href={href}
               className={cx(
-                "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
-                active(href) ? "bg-panel2 text-white" : "text-muted hover:bg-panel2 hover:text-white",
+                "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150",
+                active(href) ? "bg-panel2 font-medium text-white" : "text-muted hover:bg-panel2/60 hover:text-white",
               )}
             >
               <Icon className={cx("size-4", active(href) && "text-accent")} />
@@ -58,11 +58,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="mt-auto border-t border-line pt-4">
-          <div className="text-sm">{me?.name || me?.email}</div>
-          <div className="text-xs capitalize text-muted">{me?.role}</div>
-          <Button variant="ghost" className="mt-2 -ml-3" onClick={signOut}>
-            <LogOut className="size-4" /> Sign out
+        <div className="mt-auto flex items-center gap-3 border-t border-line pt-4">
+          <div aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-panel2 text-xs font-semibold uppercase">
+            {(me?.name || me?.email || "?").slice(0, 1)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm">{me?.name || me?.email}</div>
+            <div className="text-xs text-muted capitalize">{me?.role}</div>
+          </div>
+          <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out" title="Sign out">
+            <LogOut className="size-4" />
           </Button>
         </div>
       </aside>
@@ -71,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Logo />
-            <Button variant="ghost" onClick={signOut} aria-label="Sign out">
+            <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out">
               <LogOut className="size-4" />
             </Button>
           </div>
@@ -81,7 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 className={cx(
-                  "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm",
+                  "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors duration-150",
                   active(href) ? "bg-panel2 text-white" : "text-muted",
                 )}
               >
@@ -93,16 +98,24 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">
           {loadError && (
-            <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm text-red-300">
-              Some data failed to load: {loadError}
-              {loadError.includes("schema cache") && (
-                <div className="mt-1 text-red-200">
-                  The database tables don&apos;t exist yet. Run supabase/migrations/0001_init.sql in the Supabase SQL Editor, then reload.
-                </div>
-              )}
+            <div role="alert" className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-400" />
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-red-100">Some data failed to load</p>
+                <p className="mt-0.5">{loadError}</p>
+                {loadError.includes("schema cache") && (
+                  <p className="mt-1">A database script hasn&apos;t been run yet. Run the scripts in supabase/migrations in the Supabase SQL Editor, in order.</p>
+                )}
+                {loadError.includes("permission denied") && (
+                  <p className="mt-1">Run supabase/migrations/0002_grants.sql in the Supabase SQL Editor.</p>
+                )}
+              </div>
+              <Button onClick={reload}>
+                <RotateCw className="size-4" /> Retry
+              </Button>
             </div>
           )}
-          {loading && <Spinner />}
+          {loading && <PageSkeleton />}
           <div hidden={loading}>{children}</div>
         </main>
       </div>

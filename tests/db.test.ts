@@ -41,6 +41,7 @@ beforeAll(async () => {
   `);
   await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0002_grants.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0003_sections.sql", "utf8"));
   await db.exec(`
     insert into auth.users (id, email, raw_user_meta_data) values
       ('${CAPTAIN}', 'c@x.org', '{"name":"Cal Captain"}'),

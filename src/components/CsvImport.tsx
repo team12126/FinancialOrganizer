@@ -8,7 +8,7 @@ import { useData } from "./DataProvider";
 import { Button, Card, Field, Money, StatusBadge, Td, Th, cx } from "./ui";
 
 /** Upload → map columns → validate/preview → confirm. Rows with errors are listed and never imported silently. */
-export function CsvImport() {
+export function CsvImport({ section = "Robot" }: { section?: string }) {
   const { parts, importParts } = useData();
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<string[][] | null>(null);
@@ -36,7 +36,7 @@ export function CsvImport() {
     if (rows) setMapping(guessMapping(rows[h] ?? []));
   };
 
-  const result = useMemo(() => (rows && mapping ? buildImport(rows, headerRow, mapping, parts) : null), [rows, mapping, headerRow, parts]);
+  const result = useMemo(() => (rows && mapping ? buildImport(rows, headerRow, mapping, parts, section) : null), [rows, mapping, headerRow, parts, section]);
 
   if (!rows || !mapping || !result) {
     return (
@@ -120,7 +120,7 @@ export function CsvImport() {
             </Field>
           ))}
         </div>
-        <p className="mt-2 text-xs text-muted">Total Price is only used to check the math against your sheet (and to fill in a missing quantity or unit price).</p>
+        <p className="mt-2 text-xs text-muted">Rows without a Section value go into <span className="text-white">{section}</span>. Total Price is only used to check the math against your sheet (and to fill in a missing quantity or unit price).</p>
       </div>
 
       <div>
