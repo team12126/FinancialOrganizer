@@ -13,7 +13,7 @@ export function DuesToggle() {
           role="radio"
           aria-checked={includeDues === v}
           onClick={() => setIncludeDues(v)}
-          className={cx("rounded-md px-3 py-1", includeDues === v ? "bg-accent font-medium text-black" : "text-muted hover:text-white")}
+          className={cx("rounded-md px-3 py-1", includeDues === v ? "bg-accent font-medium text-ink" : "text-muted hover:text-paper")}
         >
           {v ? "Incl. student dues" : "Excl. student dues"}
         </button>

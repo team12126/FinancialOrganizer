@@ -155,7 +155,7 @@ export default function CartsPage() {
             )}
             {c.ordered.length > 0 && (
               <details className="group border-t border-line bg-panel2/30">
-                <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm text-muted transition-colors hover:text-white">
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm text-muted transition-colors hover:text-paper">
                   <ChevronRight className="size-4 transition-transform duration-150 group-open:rotate-90" />
                   <PackageCheck className="size-4" /> Ordered, awaiting arrival
                   <span className="num ml-auto">

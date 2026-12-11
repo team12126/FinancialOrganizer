@@ -1,5 +1,6 @@
 "use client";
-import { AlertTriangle, Bot, ClipboardList, LayoutDashboard, ListTree, LogOut, RotateCw, Settings, ShoppingCart, Wallet } from "lucide-react";
+import { AlertTriangle, ClipboardList, LayoutDashboard, ListTree, LogOut, RotateCw, Settings, ShoppingCart, Wallet } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -17,13 +18,11 @@ const NAV = [
 
 function Logo() {
   return (
-    <div className="flex items-center gap-2">
-      <div className="grid size-8 place-items-center rounded-lg bg-accent text-black">
-        <Bot className="size-5" />
-      </div>
+    <div className="flex items-center gap-2.5">
+      <Image src="/crabbots-mark.svg" alt="" width={34} height={33} priority />
       <div className="leading-tight">
-        <div className="text-sm font-semibold">CrabBots</div>
-        <div className="text-[11px] text-muted">Purchasing Tracker</div>
+        <div className="font-display text-[15px] font-semibold tracking-wide uppercase">CrabBots</div>
+        <div className="text-[11px] tracking-[0.08em] text-muted uppercase">Purchasing</div>
       </div>
     </div>
   );
@@ -47,13 +46,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               href={href}
               className={cx(
                 "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150",
-                active(href) ? "bg-panel2 font-medium text-white" : "text-muted hover:bg-panel2/60 hover:text-white",
+                active(href) ? "bg-panel2 font-medium text-paper" : "text-muted hover:bg-panel2/60 hover:text-paper",
               )}
             >
               <Icon className={cx("size-4", active(href) && "text-accent")} />
               {label}
               {href === "/requests" && isStaff && pendingCount > 0 && (
-                <span className="num ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold text-black">{pendingCount}</span>
+                <span className="num ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold text-ink">{pendingCount}</span>
               )}
             </Link>
           ))}
@@ -87,7 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={href}
                 className={cx(
                   "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors duration-150",
-                  active(href) ? "bg-panel2 text-white" : "text-muted",
+                  active(href) ? "bg-panel2 text-paper" : "text-muted",
                 )}
               >
                 <Icon className={cx("size-4", active(href) && "text-accent")} />

@@ -126,7 +126,7 @@ export default function BomPage() {
   const sortTh = (k: SortKey, children: React.ReactNode, className?: string) => (
     <Th className={className}>
       <button
-        className={cx("inline-flex items-center gap-1 rounded transition-colors hover:text-white", sort.key === k && "text-white")}
+        className={cx("inline-flex items-center gap-1 rounded transition-colors hover:text-paper", sort.key === k && "text-paper")}
         onClick={() => setSort((s) => ({ key: k, dir: s.key === k ? (-s.dir as 1 | -1) : 1 }))}
         aria-label={`Sort by ${children}`}
       >
@@ -157,7 +157,7 @@ export default function BomPage() {
         title="Bill of Materials"
         subtitle={
           <>
-            {parts.length} parts · <span className="num text-white">{money(sumTotals(parts))}</span> across all sections
+            {parts.length} parts · <span className="num text-paper">{money(sumTotals(parts))}</span> across all sections
           </>
         }
         actions={
@@ -191,7 +191,7 @@ export default function BomPage() {
             onClick={() => setSection(s)}
             className={cx(
               "-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors duration-150",
-              section === s ? "border-accent font-medium text-white" : "border-transparent text-muted hover:text-white",
+              section === s ? "border-accent font-medium text-paper" : "border-transparent text-muted hover:text-paper",
             )}
           >
             {s || "All"}
@@ -306,7 +306,7 @@ export default function BomPage() {
                       <tr>
                         <td colSpan={colCount} className="border-t border-line bg-panel2/40 px-3 py-2">
                           <div className="flex items-center justify-between gap-3 text-xs">
-                            <span className="font-medium text-white">
+                            <span className="font-medium text-paper">
                               {g.name} <span className="ml-1 font-normal text-muted">{g.parts.length}</span>
                             </span>
                             <span className="num text-muted">{money(sumTotals(g.parts))}</span>

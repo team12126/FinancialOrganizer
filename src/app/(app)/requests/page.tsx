@@ -128,7 +128,7 @@ export default function RequestsPage() {
       {isStaff && (
         <div className="mb-4 inline-flex rounded-lg border border-line bg-panel p-0.5 text-sm">
           {(["pending", "all"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={cx("rounded-md px-3 py-1 capitalize", tab === t ? "bg-panel2 text-white" : "text-muted")}>
+            <button key={t} onClick={() => setTab(t)} className={cx("rounded-md px-3 py-1 capitalize", tab === t ? "bg-panel2 text-paper" : "text-muted")}>
               {t} {t === "pending" && `(${requests.filter((r) => r.status === "pending").length})`}
             </button>
           ))}

@@ -43,7 +43,7 @@ export function CsvImport({ section = "Robot" }: { section?: string }) {
       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line p-8 text-center text-sm text-muted hover:border-accent">
         <FileUp className="size-6 text-accent" />
         <span>
-          <span className="text-white">Choose a CSV file</span> exported from Google Sheets (File → Download → .csv)
+          <span className="text-paper">Choose a CSV file</span> exported from Google Sheets (File → Download → .csv)
         </span>
         <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
         {done && <span className="text-emerald-300">{done}</span>}
@@ -120,7 +120,7 @@ export function CsvImport({ section = "Robot" }: { section?: string }) {
             </Field>
           ))}
         </div>
-        <p className="mt-2 text-xs text-muted">Rows without a Section value go into <span className="text-white">{section}</span>. Total Price is only used to check the math against your sheet (and to fill in a missing quantity or unit price).</p>
+        <p className="mt-2 text-xs text-muted">Rows without a Section value go into <span className="text-paper">{section}</span>. Total Price is only used to check the math against your sheet (and to fill in a missing quantity or unit price).</p>
       </div>
 
       <div>

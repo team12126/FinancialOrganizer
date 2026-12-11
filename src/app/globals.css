@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* Type and corner cuts from crabbots.com; colours are the original CrabBots dark palette. */
 @theme inline {
   --color-bg: #090909;
   --color-panel: #151515;
@@ -8,9 +9,16 @@
   --color-line-strong: #3a3a3a;
   --color-accent: #ff7900;
   --color-accent-hover: #ff8f2b;
+  --color-accent-2: #8a4100;
+  --color-paper: #ffffff;
+  --color-ink: #000000;
   --color-muted: #a1a1a1;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex);
+  --font-display: var(--font-tektur);
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
 }
 
 /* In a layer so utility classes like pl-8 can override these defaults. */
@@ -22,14 +30,14 @@
 
   body {
     background: var(--color-bg);
-    color: #fff;
+    color: var(--color-paper);
     font-family: var(--font-sans), system-ui, sans-serif;
     caret-color: var(--color-accent);
   }
 
   ::selection {
     background: rgb(255 121 0 / 0.35);
-    color: #fff;
+    color: var(--color-paper);
   }
 
   :focus-visible {
@@ -47,9 +55,9 @@
   textarea {
     background: var(--color-panel2);
     border: 1px solid var(--color-line);
-    border-radius: 0.5rem;
+    border-radius: 2px;
     padding: 0.4rem 0.6rem;
-    color: #fff;
+    color: var(--color-paper);
     font-size: 0.875rem;
     min-width: 0;
     transition:
@@ -78,6 +86,12 @@
     opacity: 0.6;
     cursor: not-allowed;
   }
+  h1,
+  h2 {
+    font-family: var(--font-display), var(--font-sans), sans-serif;
+    letter-spacing: -0.01em;
+  }
+
   input[type="checkbox"] {
     accent-color: var(--color-accent);
     padding: 0;
@@ -91,4 +105,9 @@
       animation-duration: 0ms !important;
     }
   }
+}
+
+/* The site's signature: corners cut at 45deg instead of rounded. --cut sets the size. */
+@utility cut {
+  clip-path: polygon(0 0, calc(100% - var(--cut, 1.25rem)) 0, 100% var(--cut, 1.25rem), 100% 100%, var(--cut, 1.25rem) 100%, 0 calc(100% - var(--cut, 1.25rem)));
 }

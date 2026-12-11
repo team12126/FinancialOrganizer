@@ -1,5 +1,6 @@
 "use client";
 import { Download } from "lucide-react";
+import { CrabGame } from "@/components/CrabGame";
 import { CsvImport } from "@/components/CsvImport";
 import { useData } from "@/components/DataProvider";
 import { Button, Card, PageHeader, Td, Th } from "@/components/ui";
@@ -17,7 +18,7 @@ export default function SettingsPage() {
   const { me, profiles, isStaff, isMentor, setRole, parts } = useData();
 
   return (
-    <>
+    <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col sm:min-h-[calc(100dvh-9.5rem)] lg:min-h-[calc(100dvh-4rem)]">
       <PageHeader title="Settings" subtitle="Account, team roles and spreadsheet data." />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
@@ -93,6 +94,9 @@ export default function SettingsPage() {
           <CsvImport />
         </Card>
       )}
-    </>
+      <div className="mt-auto mb-6 pt-16">
+        <CrabGame />
+      </div>
+    </div>
   );
 }
