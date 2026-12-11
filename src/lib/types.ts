@@ -8,6 +8,7 @@ export type Role = "student" | "captain" | "mentor";
 
 export interface Part {
   id: string;
+  section: string;
   name: string;
   description: string;
   subsystem: string;
@@ -85,7 +86,10 @@ export interface ApprovalHistory {
   created_at: string;
 }
 
-export const emptyPart = (): PartInput => ({
+export const DEFAULT_SECTIONS = ["Robot", "Outreach", "Business", "Competition"];
+
+export const emptyPart = (section = "Robot"): PartInput => ({
+  section,
   name: "",
   description: "",
   subsystem: "",

@@ -1,5 +1,5 @@
 "use client";
-import { Check, Download, ExternalLink, Plus, X } from "lucide-react";
+import { Check, ClipboardList, Download, ExternalLink, Inbox, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useData, type RequestInput } from "@/components/DataProvider";
 import { SuggestionLists } from "@/components/PartForm";
@@ -48,10 +48,10 @@ function RequestForm({ onClose }: { onClose: () => void }) {
           <input list="vendor-list" value={f.preferred_vendor} onChange={(e) => set("preferred_vendor", e.target.value)} />
         </Field>
         <Field label="Quantity *">
-          <input type="number" min={1} step="any" value={f.quantity} onChange={(e) => set("quantity", e.target.valueAsNumber)} required />
+          <input type="number" min={1} step="any" value={Number.isNaN(f.quantity) ? "" : f.quantity} onChange={(e) => set("quantity", e.target.valueAsNumber)} required />
         </Field>
         <Field label="Estimated unit price ($)" hint={`Total ≈ ${money(partTotal({ quantity: f.quantity, unit_price: f.estimated_price }))}`}>
-          <input type="number" min={0} step="0.01" value={f.estimated_price} onChange={(e) => set("estimated_price", e.target.valueAsNumber)} />
+          <input type="number" min={0} step="0.01" value={Number.isNaN(f.estimated_price) ? "" : f.estimated_price} onChange={(e) => set("estimated_price", e.target.valueAsNumber)} />
         </Field>
         <Field label="Product URL" className="sm:col-span-2">
           <input type="url" value={f.product_url} onChange={(e) => set("product_url", e.target.value)} placeholder="https://" />
@@ -136,15 +136,25 @@ export default function RequestsPage() {
       )}
 
       {shown.length === 0 ? (
-        <Empty>{tab === "pending" ? "No requests waiting for review." : "No requests yet."}</Empty>
+        <Empty
+          icon={tab === "pending" ? <Inbox className="size-5" /> : <ClipboardList className="size-5" />}
+          title={tab === "pending" ? "You're all caught up" : "No requests yet"}
+          action={
+            <Button variant="primary" onClick={() => setOpen(true)}>
+              <Plus className="size-4" /> New request
+            </Button>
+          }
+        >
+          {tab === "pending" ? "No requests are waiting for review." : "Need a part that isn't in the BOM? Request it and a captain or mentor will review it."}
+        </Empty>
       ) : (
         <div className="flex flex-col gap-3">
           {shown.map((r) => (
-            <Card key={r.id} className="p-4">
+            <Card key={r.id} className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-medium">{r.part_name}</h3>
+                    <h3 className="font-semibold">{r.part_name}</h3>
                     <RequestBadge status={r.status} />
                     {r.product_url && (
                       <a href={r.product_url} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-accent" aria-label="Product page">
@@ -185,7 +195,7 @@ export default function RequestsPage() {
 
       {isStaff && history.length > 0 && (
         <Card className="mt-8 overflow-hidden">
-          <h2 className="px-4 py-3 font-medium">Approval history</h2>
+          <h2 className="px-5 py-4 text-[15px] font-semibold">Approval history</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

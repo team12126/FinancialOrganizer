@@ -64,7 +64,7 @@ describe("import (scenarios 1 & 2)", () => {
     expect(mapping.purchasing_status).toBe(6);
   });
 
-  const existing = [{ id: "x1", name: "NEO Motor", vendor: "REV Robotics", subsystem: "drivetrain" } as Part];
+  const existing = [{ id: "x1", section: "Robot", name: "NEO Motor", vendor: "REV Robotics", subsystem: "drivetrain" } as Part];
   const { rows: out, blank } = buildImport(rows, header, mapping, existing);
 
   it("produces one entry per non-blank row and reports blanks", () => {
@@ -97,10 +97,24 @@ describe("import (scenarios 1 & 2)", () => {
   });
 });
 
+describe("sections", () => {
+  it("rows without a Section value go into the tab being imported into; a Section column wins", () => {
+    const rows = parseCsv("Item,Section,Qty,Price\nBanner,,1,$40\nBolt,Robot,2,$1\n");
+    const { rows: out } = buildImport(rows, 0, guessMapping(rows[0]), [], "Outreach");
+    expect(out.map((r) => r.part.section)).toEqual(["Outreach", "Robot"]);
+  });
+  it("a part with the same name in another section is not a duplicate", () => {
+    const rows = parseCsv("Item,Qty,Price\nBolt,2,$1\n");
+    const existing = [{ id: "a", section: "Robot", name: "Bolt", vendor: "", subsystem: "" } as Part];
+    expect(buildImport(rows, 0, guessMapping(rows[0]), existing, "Competition").rows[0].existingId).toBeUndefined();
+    expect(buildImport(rows, 0, guessMapping(rows[0]), existing, "Robot").rows[0].existingId).toBe("a");
+  });
+});
+
 describe("export (scenario 11)", () => {
   it("exported BOM re-imports to identical parts", () => {
     const parts = [
-      { id: "1", name: 'Gear, 12T "steel"', description: "d", subsystem: "Arm", vendor: "WCP", product_url: "https://x.y/?a=1,2", quantity: 3, unit_price: 4.25, price_status: "Verified", purchasing_status: "Arrived", requested_by: "Ann", approved_by: "Bo", date_ordered: "2026-01-02", date_arrived: "2026-01-09", notes: "multi\nline" },
+      { id: "1", section: "Outreach", name: 'Gear, 12T "steel"', description: "d", subsystem: "Arm", vendor: "WCP", product_url: "https://x.y/?a=1,2", quantity: 3, unit_price: 4.25, price_status: "Verified", purchasing_status: "Arrived", requested_by: "Ann", approved_by: "Bo", date_ordered: "2026-01-02", date_arrived: "2026-01-09", notes: "multi\nline" },
     ] as Part[];
     const rows = parseCsv(toCsv(bomExportRows(parts)));
     const { rows: back } = buildImport(rows, 0, guessMapping(rows[0]), []);

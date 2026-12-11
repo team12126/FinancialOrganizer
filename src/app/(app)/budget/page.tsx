@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, Download, Trash2 } from "lucide-react";
+import { AlertTriangle, Download, Lock, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useData } from "@/components/DataProvider";
 import { PaymentAdder } from "@/components/PartForm";
@@ -37,14 +37,14 @@ function FundingForm() {
   }
 
   return (
-    <Card className="p-4">
-      <h2 className="font-medium">Funding</h2>
+    <Card className="p-5">
+      <h2 className="text-[15px] font-semibold">Funding</h2>
       <p className="mb-4 text-xs text-muted">{isMentor ? "Mentors can change these values." : "Only mentors can change funding."}</p>
       <form onSubmit={submit}>
         <fieldset disabled={!isMentor} className="grid gap-3 sm:grid-cols-2">
           {nums.map((k) => (
             <Field key={k} label={`${labels[k]} ($)`}>
-              <input type="number" min={0} step="0.01" value={f[k]} onChange={(e) => setF((x) => ({ ...x, [k]: e.target.valueAsNumber }))} />
+              <input type="number" min={0} step="0.01" value={Number.isNaN(f[k]) ? "" : f[k]} onChange={(e) => setF((x) => ({ ...x, [k]: e.target.valueAsNumber }))} />
             </Field>
           ))}
           <Field label="Notes on funding sources" className="sm:col-span-2">
@@ -65,7 +65,7 @@ function FundingForm() {
 export default function BudgetPage() {
   const { isStaff, finance: f, budget, payments, parts, addPayment, deletePayment } = useData();
   const [partId, setPartId] = useState("");
-  if (!isStaff) return <Empty>The budget is visible to captains and mentors only.</Empty>;
+  if (!isStaff) return <Empty icon={<Lock className="size-5" />} title="Captains and mentors only">Ask a captain or mentor if you need budget figures.</Empty>;
 
   const b = budget ?? { base_budget: 0, student_dues: 0, additional_funding: 0, other_funding: 0 };
   const partName = (id: string | null) => (id ? (parts.find((p) => p.id === id)?.name ?? "Deleted part") : "General expense");
@@ -149,8 +149,8 @@ export default function BudgetPage() {
         </div>
       )}
 
-      <Card className="mt-4 p-4">
-        <h2 className="mb-3 font-medium">How each status affects the budget</h2>
+      <Card className="mt-4 p-5">
+        <h2 className="mb-3 text-[15px] font-semibold">How each status affects the budget</h2>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
           {RULES.map(([s, text]) => (
             <div key={s} className="rounded-lg border border-line bg-panel2/40 p-3">
@@ -162,8 +162,8 @@ export default function BudgetPage() {
       </Card>
 
       <Card className="mt-4 overflow-hidden">
-        <div className="border-b border-line p-4">
-          <h2 className="font-medium">Payments</h2>
+        <div className="border-b border-line p-5">
+          <h2 className="text-[15px] font-semibold">Payments</h2>
           <p className="text-xs text-muted">Every dollar actually spent. Link a payment to a part, or leave it as a general expense (registration, shipping, tools).</p>
           <PaymentAdder key={partId} partId={partId || null} onAdd={addPayment}>
             <Field label="Part">
@@ -198,7 +198,7 @@ export default function BudgetPage() {
                       <Money value={Number(p.amount)} />
                     </Td>
                     <Td className="text-right">
-                      <Button variant="ghost" aria-label="Delete payment" onClick={() => confirm(`Delete payment of ${money(Number(p.amount))}?`) && deletePayment(p.id)}>
+                      <Button variant="ghost" size="icon" className="hover:text-red-400" aria-label="Delete payment" onClick={() => confirm(`Delete payment of ${money(Number(p.amount))}?`) && deletePayment(p.id)}>
                         <Trash2 className="size-4" />
                       </Button>
                     </Td>
@@ -217,7 +217,7 @@ export default function BudgetPage() {
             </table>
           </div>
         ) : (
-          <p className="p-4 text-sm text-muted">No payments recorded yet.</p>
+          <p className="px-5 py-6 text-sm text-muted">No payments recorded yet. Record one above, or from a part in the BOM.</p>
         )}
       </Card>
     </>
