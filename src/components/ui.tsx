@@ -8,10 +8,10 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-black font-semibold hover:bg-accent-hover",
-  secondary: "bg-panel2 border border-line text-white hover:border-line-strong hover:bg-[#262626]",
-  ghost: "text-muted hover:text-white hover:bg-panel2",
-  danger: "bg-red-500/10 text-red-300 border border-red-500/30 hover:bg-red-500/20",
+  primary: "cut bg-accent text-ink hover:bg-paper focus-visible:bg-paper",
+  secondary: "cut bg-panel2 text-paper hover:bg-accent hover:text-ink focus-visible:bg-accent focus-visible:text-ink",
+  ghost: "rounded-md text-muted hover:text-paper hover:bg-panel2",
+  danger: "cut bg-red-500/15 text-red-300 hover:bg-red-500 hover:text-paper focus-visible:bg-red-500 focus-visible:text-paper",
 };
 
 export function Button({
@@ -24,8 +24,8 @@ export function Button({
     <button
       {...p}
       className={cx(
-        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
-        size === "icon" ? "size-8" : "h-9 px-3.5",
+        "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap transition-[background-color,color,transform] duration-150 [--cut:0.5rem] active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
+        size === "icon" ? "size-8" : "h-9 px-4 text-xs font-semibold tracking-[0.08em] uppercase",
         variants[variant],
         className,
       )}
@@ -34,7 +34,7 @@ export function Button({
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("rounded-xl border border-line bg-panel", className)}>{children}</div>;
+  return <div className={cx("cut bg-panel [--cut:1rem]", className)}>{children}</div>;
 }
 
 /** Heading row inside a card: title, optional one-line description, optional actions on the right. */
@@ -81,7 +81,7 @@ export function Kpis({ items, className }: { items: Kpi[]; className?: string })
             {k.icon}
             {k.label}
           </div>
-          <div className={cx("num mt-2 text-[28px] leading-none font-semibold tracking-tight", k.emphasis && "text-accent")}>{k.value}</div>
+          <div className={cx("num mt-2 font-display text-[30px] leading-none font-semibold tracking-tight", k.emphasis && "text-accent")}>{k.value}</div>
           {k.sub && <div className="mt-2 text-xs text-muted">{k.sub}</div>}
         </div>
       ))}
@@ -108,7 +108,7 @@ export const StatusDot = ({ status }: { status: PurchasingStatus }) => (
 );
 
 export const StatusBadge = ({ status }: { status: PurchasingStatus }) => (
-  <span className={cx("inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", STATUS_STYLE[status].badge)}>
+  <span className={cx("inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-medium whitespace-nowrap", STATUS_STYLE[status].badge)}>
     <StatusDot status={status} />
     {status}
   </span>
@@ -117,9 +117,9 @@ export const StatusBadge = ({ status }: { status: PurchasingStatus }) => (
 /** A status dropdown that looks like its badge, for quick inline updates. */
 export function StatusSelect({ value, className, ...p }: Omit<SelectHTMLAttributes<HTMLSelectElement>, "value"> & { value: PurchasingStatus }) {
   return (
-    <select {...p} value={value} className={cx("rounded-full py-0.5 pr-7 pl-2.5 text-xs font-medium", STATUS_STYLE[value].badge, className)}>
+    <select {...p} value={value} className={cx("rounded-sm py-0.5 pr-7 pl-2.5 text-xs font-medium", STATUS_STYLE[value].badge, className)}>
       {PURCHASING_STATUSES.map((s) => (
-        <option key={s} className="bg-panel2 text-white">
+        <option key={s} className="bg-panel2 text-paper">
           {s}
         </option>
       ))}
@@ -130,7 +130,7 @@ export function StatusSelect({ value, className, ...p }: Omit<SelectHTMLAttribut
 export const RequestBadge = ({ status }: { status: string }) => (
   <span
     className={cx(
-      "inline-flex rounded-full border px-2 py-0.5 text-xs font-medium capitalize",
+      "inline-flex rounded-sm border px-2 py-0.5 text-xs font-medium capitalize",
       status === "approved" ? STATUS_STYLE.Arrived.badge : status === "rejected" ? "border-red-500/30 bg-red-500/10 text-red-300" : STATUS_STYLE.Ordered.badge,
     )}
   >
@@ -174,7 +174,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         aria-modal="true"
         aria-label={title}
         className={cx(
-          "w-full rounded-xl border border-line bg-panel shadow-[0_24px_64px_-16px_rgba(0,0,0,0.8)] outline-none",
+          "w-full rounded-lg border border-line-strong bg-bg shadow-[0_24px_64px_-16px_rgba(0,0,0,0.8)] outline-none",
           wide ? "max-w-5xl" : "max-w-2xl",
         )}
         onMouseDown={(e) => e.stopPropagation()}
@@ -238,7 +238,7 @@ export function Empty({ icon, title, children, action }: { icon?: ReactNode; tit
 }
 
 export const Th = ({ children, className }: { children?: ReactNode; className?: string }) => (
-  <th className={cx("sticky top-0 z-10 bg-panel2 px-3 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted", className)}>{children}</th>
+  <th className={cx("sticky top-0 z-10 bg-panel2 px-3 py-2.5 text-left text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-muted uppercase", className)}>{children}</th>
 );
 export const Td = ({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) => (
   <td colSpan={colSpan} className={cx("border-t border-line px-3 py-2.5 align-middle", className)}>

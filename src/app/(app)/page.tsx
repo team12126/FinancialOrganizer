@@ -26,7 +26,7 @@ function BudgetBar({ f, includeDues }: { f: FinanceSummary; includeDues: boolean
   const over = used - view.available;
   const segments = [
     { label: "Spent", value: f.spent, className: "bg-accent" },
-    { label: "Committed, unpaid", value: f.committed, className: "bg-[repeating-linear-gradient(-45deg,#ff7900_0_4px,#8a4100_4px_8px)]" },
+    { label: "Committed, unpaid", value: f.committed, className: "bg-[repeating-linear-gradient(-45deg,var(--color-accent)_0_4px,var(--color-accent-2)_4px_8px)]" },
     { label: "Remaining", value: Math.max(0, view.remaining), className: "bg-emerald-500/70" },
   ];
 
@@ -36,14 +36,14 @@ function BudgetBar({ f, includeDues }: { f: FinanceSummary; includeDues: boolean
         title="Budget"
         description={`${money(view.available)} available ${includeDues ? "including" : "excluding"} student dues`}
         actions={
-          <Link href="/budget" className="inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-white">
+          <Link href="/budget" className="inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-paper">
             Details <ArrowRight className="size-3.5" />
           </Link>
         }
       />
       <div className="relative mt-5">
         <div
-          className="flex h-3 overflow-hidden rounded-full bg-panel2"
+          className="flex h-3 overflow-hidden bg-panel2"
           role="img"
           aria-label={`Spent ${money(f.spent)}, committed ${money(f.committed)}, remaining ${money(view.remaining)} of ${money(view.available)}`}
         >
@@ -86,7 +86,7 @@ function StatusBreakdown({ f }: { f: FinanceSummary }) {
   return (
     <Card className="p-5">
       <CardHeader title="By purchasing status" description={`${f.partCount} parts · share of BOM cost`} />
-      <div className="mt-5 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="BOM cost by status">
+      <div className="mt-5 flex h-2 gap-0.5 overflow-hidden" role="img" aria-label="BOM cost by status">
         {PURCHASING_STATUSES.map((s) =>
           f.byStatus[s].total > 0 ? <div key={s} className={STATUS_STYLE[s].solid} style={{ width: `${pctOf(f.byStatus[s].total, f.bomTotal)}%` }} /> : null,
         )}
@@ -108,10 +108,10 @@ function StatusBreakdown({ f }: { f: FinanceSummary }) {
         <div className="flex items-baseline justify-between text-sm">
           <span className="font-medium">Price verification</span>
           <span className="num text-muted">
-            {f.verifiedCount} of {f.partCount} parts · <span className="font-semibold text-white">{Math.round(f.verifiedShare * 100)}% of cost</span>
+            {f.verifiedCount} of {f.partCount} parts · <span className="font-semibold text-paper">{Math.round(f.verifiedShare * 100)}% of cost</span>
           </span>
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-panel2" role="progressbar" aria-label="Share of BOM cost with verified prices" aria-valuenow={Math.round(f.verifiedShare * 100)} aria-valuemin={0} aria-valuemax={100}>
+        <div className="mt-2 h-1.5 overflow-hidden bg-panel2" role="progressbar" aria-label="Share of BOM cost with verified prices" aria-valuenow={Math.round(f.verifiedShare * 100)} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full bg-emerald-400" style={{ width: `${f.verifiedShare * 100}%` }} />
         </div>
         <p className="mt-2 text-xs text-muted">Estimated prices still count in every total and are marked ~.</p>
@@ -160,8 +160,8 @@ function RecentActivity() {
           icon: iconBox(<Package className="size-3.5" />),
           text: (
             <>
-              <span className="font-medium text-white">{p.name}</span> {added ? "added as" : "is now"}{" "}
-              <span className="inline-flex items-center gap-1.5 text-white">
+              <span className="font-medium text-paper">{p.name}</span> {added ? "added as" : "is now"}{" "}
+              <span className="inline-flex items-center gap-1.5 text-paper">
                 <StatusDot status={p.purchasing_status} />
                 {p.purchasing_status}
               </span>
@@ -181,11 +181,11 @@ function RecentActivity() {
             : iconBox(<ClipboardList className="size-3.5" />, "text-accent"),
       text: r.reviewed_at ? (
         <>
-          <span className="font-medium text-white">{r.part_name}</span> {r.status} by {nameOf(r.reviewer_id)}
+          <span className="font-medium text-paper">{r.part_name}</span> {r.status} by {nameOf(r.reviewer_id)}
         </>
       ) : (
         <>
-          {nameOf(r.requester_id)} requested <span className="font-medium text-white">{r.part_name}</span>
+          {nameOf(r.requester_id)} requested <span className="font-medium text-paper">{r.part_name}</span>
         </>
       ),
     })),
@@ -227,7 +227,7 @@ function RecentActivity() {
       ) : (
         <div className="mt-6 flex flex-col items-start gap-3 text-sm text-muted">
           Nothing has happened yet. Import your spreadsheet to fill the BOM.
-          <Link href="/bom" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 font-semibold text-black transition-colors hover:bg-accent-hover">
+          <Link href="/bom" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 font-semibold text-ink transition-colors hover:bg-accent-hover">
             <FileUp className="size-4" /> Import BOM
           </Link>
         </div>

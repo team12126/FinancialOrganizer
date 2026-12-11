@@ -1,5 +1,5 @@
 "use client";
-import { Bot } from "lucide-react";
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { Button, Card, Field } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
@@ -38,11 +38,9 @@ export default function LoginPage() {
     <div className="grid min-h-screen place-items-center p-4">
       <Card className="w-full max-w-sm p-6">
         <div className="mb-6 flex items-center gap-2">
-          <div className="grid size-9 place-items-center rounded-lg bg-accent text-black">
-            <Bot className="size-5" />
-          </div>
+          <Image src="/crabbots-mark.svg" alt="" width={40} height={39} priority />
           <div>
-            <div className="font-semibold">CrabBots Purchasing Tracker</div>
+            <h1 className="text-lg font-semibold uppercase">CrabBots Purchasing</h1>
             <div className="text-xs text-muted">{mode === "signin" ? "Sign in to continue" : "Create a team account"}</div>
           </div>
         </div>
@@ -71,7 +69,7 @@ export default function LoginPage() {
           </Button>
         </form>
         <button
-          className="mt-4 w-full text-center text-sm text-muted hover:text-white"
+          className="mt-4 w-full text-center text-sm text-muted hover:text-paper"
           onClick={() => {
             setMode(mode === "signin" ? "signup" : "signin");
             setMsg(null);

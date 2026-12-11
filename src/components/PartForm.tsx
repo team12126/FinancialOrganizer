@@ -148,7 +148,7 @@ export function PartForm({ part, section, onClose }: { part?: Part; section?: st
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-[15px] font-semibold">Payments</h3>
             <span className="num text-sm text-muted">
-              Paid <span className="text-white">{money(paid)}</span> of {money(partTotal(part))} · Outstanding{" "}
+              Paid <span className="text-paper">{money(paid)}</span> of {money(partTotal(part))} · Outstanding{" "}
               <span className="text-accent">{money(Math.max(0, partTotal(part) - paid))}</span>
             </span>
           </div>

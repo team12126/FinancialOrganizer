@@ -251,7 +251,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         {notices.map((n) => (
           <div
             key={n.id}
-            className={`rounded-lg border px-4 py-2 text-sm shadow-lg ${n.kind === "error" ? "border-red-500/40 bg-red-950 text-red-200" : "border-line bg-panel2 text-white"}`}
+            className={`rounded-lg border px-4 py-2 text-sm shadow-lg ${n.kind === "error" ? "border-red-500/40 bg-red-950 text-red-200" : "border-line bg-panel2 text-paper"}`}
           >
             {n.text}
           </div>
