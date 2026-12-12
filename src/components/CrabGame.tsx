@@ -53,6 +53,7 @@ export function CrabGame() {
   const { me, profiles } = useData();
   const topRef = useRef<{ name: string; best: number } | null>(null); // team-wide best, drawn top left
   const saveRef = useRef<(score: number) => void>(() => {});
+  const bestRef = useRef(0); // your own best (HI): the higher of this browser's and your saved one
 
   // Team leaderboard: one best score per person in game_scores (migration 0004).
   useEffect(() => {
@@ -67,7 +68,11 @@ export function CrabGame() {
         if (error) return console.warn("Crab game scores:", error.message);
         const top = data[0];
         topRef.current = top ? { name: nameOf(top.user_id), best: top.best } : null;
-        myBest = data.find((r) => r.user_id === me?.id)?.best ?? 0;
+        const saved = data.find((r) => r.user_id === me?.id)?.best ?? 0;
+        myBest = saved;
+        // Sync both ways: a best set before scores were saved (or on another device) counts too.
+        if (bestRef.current > saved) saveRef.current(bestRef.current);
+        else if (saved > bestRef.current) localStorage.setItem(BEST_KEY, String((bestRef.current = saved)));
       });
     saveRef.current = (score) => {
       if (!me || myBest === null || score <= myBest) return;
@@ -99,7 +104,7 @@ export function CrabGame() {
     let flash = 0; // seconds left to show the level banner
     let banner = "";
     let forced: "tall" | "gull" | null = null; // a new obstacle type always shows up right when it unlocks
-    let best = Number(localStorage.getItem(BEST_KEY)) || 0;
+    bestRef.current = Math.max(bestRef.current, Number(localStorage.getItem(BEST_KEY)) || 0);
     let last = performance.now();
     let raf = 0;
 
@@ -190,7 +195,7 @@ export function CrabGame() {
         });
         if (hit) {
           phase = "over";
-          if (score() > best) localStorage.setItem(BEST_KEY, String((best = score())));
+          if (score() > bestRef.current) localStorage.setItem(BEST_KEY, String((bestRef.current = score())));
           saveRef.current(score());
         }
       }
@@ -218,7 +223,7 @@ export function CrabGame() {
         ctx.fillText(`TOP SCORE  ${top.name.toUpperCase().slice(0, 18)}  ${String(top.best).padStart(5, "0")}`, 4, 16);
       }
       ctx.textAlign = "right";
-      ctx.fillText(`HI ${String(best).padStart(5, "0")}  ${String(score()).padStart(5, "0")}`, width - 4, 16);
+      ctx.fillText(`HI ${String(bestRef.current).padStart(5, "0")}  ${String(score()).padStart(5, "0")}`, width - 4, 16);
       ctx.textAlign = "center";
       if (phase === "idle") ctx.fillText("PRESS SPACE OR TAP TO PLAY", width / 2, 48);
       if (phase === "run" && flash > 0) {
