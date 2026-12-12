@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { useData } from "@/components/DataProvider";
 import { Button } from "@/components/ui";
+import { createClient } from "@/lib/supabase/client";
 
 // The crabbots.com crab (two leg frames), corals and a seagull, as pixel rows; "#" is a filled pixel.
 const CRAB = [
@@ -48,6 +50,35 @@ const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.isCon
 export function CrabGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const duckRef = useRef(false);
+  const { me, profiles } = useData();
+  const topRef = useRef<{ name: string; best: number } | null>(null); // team-wide best, drawn top left
+  const saveRef = useRef<(score: number) => void>(() => {});
+
+  // Team leaderboard: one best score per person in game_scores (migration 0004).
+  useEffect(() => {
+    const supabase = createClient();
+    let myBest: number | null = null; // null until loaded, so we never overwrite a higher saved score
+    const nameOf = (id: string) => profiles.find((p) => p.id === id)?.name || "Someone";
+    supabase
+      .from("game_scores")
+      .select("user_id, best")
+      .order("best", { ascending: false })
+      .then(({ data, error }) => {
+        if (error) return console.warn("Crab game scores:", error.message);
+        const top = data[0];
+        topRef.current = top ? { name: nameOf(top.user_id), best: top.best } : null;
+        myBest = data.find((r) => r.user_id === me?.id)?.best ?? 0;
+      });
+    saveRef.current = (score) => {
+      if (!me || myBest === null || score <= myBest) return;
+      myBest = score;
+      if (score > (topRef.current?.best ?? 0)) topRef.current = { name: me.name || "You", best: score };
+      supabase
+        .from("game_scores")
+        .upsert({ user_id: me.id, best: score, updated_at: new Date().toISOString() })
+        .then(({ error }) => error && console.warn("Crab game score not saved:", error.message));
+    };
+  }, [me, profiles]);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -160,6 +191,7 @@ export function CrabGame() {
         if (hit) {
           phase = "over";
           if (score() > best) localStorage.setItem(BEST_KEY, String((best = score())));
+          saveRef.current(score());
         }
       }
 
@@ -180,6 +212,11 @@ export function CrabGame() {
 
       ctx.fillStyle = muted;
       ctx.font = `600 13px ${font}`;
+      const top = topRef.current;
+      if (top) {
+        ctx.textAlign = "left";
+        ctx.fillText(`TOP SCORE  ${top.name.toUpperCase().slice(0, 18)}  ${String(top.best).padStart(5, "0")}`, 4, 16);
+      }
       ctx.textAlign = "right";
       ctx.fillText(`HI ${String(best).padStart(5, "0")}  ${String(score()).padStart(5, "0")}`, width - 4, 16);
       ctx.textAlign = "center";

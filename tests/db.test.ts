@@ -42,6 +42,7 @@ beforeAll(async () => {
   await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0002_grants.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0003_sections.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0004_game_scores.sql", "utf8"));
   await db.exec(`
     insert into auth.users (id, email, raw_user_meta_data) values
       ('${CAPTAIN}', 'c@x.org', '{"name":"Cal Captain"}'),
@@ -68,6 +69,13 @@ describe("database permissions", () => {
     expect((await as(STUDENT, `insert into payments (amount) values (5)`)).error).toMatch(/row-level security/);
     expect((await as(STUDENT, `update profiles set role = 'mentor' where id = $1`, [STUDENT])).affected).toBe(0);
     expect((await as(STUDENT, `select * from parts`)).rows.length).toBeGreaterThan(0); // can still view BOM
+  });
+
+  it("game scores: everyone sees them, each person only writes their own", async () => {
+    expect((await as(STUDENT, `insert into game_scores (best) values (120)`)).error).toBeNull();
+    expect((await as(STUDENT, `insert into game_scores (user_id, best) values ($1, 9999)`, [CAPTAIN])).error).toMatch(/row-level security/);
+    expect((await as(CAPTAIN, `update game_scores set best = 0 where user_id = $1`, [STUDENT])).affected).toBe(0);
+    expect((await as(CAPTAIN, `select best from game_scores`)).rows).toEqual([{ best: 120 }]);
   });
 
   it("captains edit parts but cannot delete them or change the budget", async () => {
