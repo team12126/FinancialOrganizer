@@ -137,6 +137,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     includeDues, setIncludeDues, reload, notify,
 
     async savePart(input, id) {
+      const old = id ? parts.find((p) => p.id === id) : undefined;
+      // A new product link means a new photo: clear it so the BOM looks it up again.
+      if (old?.image_url !== undefined && input.product_url !== undefined && input.product_url !== old.product_url && input.image_url === undefined) input = { ...input, image_url: "" };
       const q = id
         ? supabase.from("parts").update(input).eq("id", id).select().single()
         : supabase.from("parts").insert(input).select().single();

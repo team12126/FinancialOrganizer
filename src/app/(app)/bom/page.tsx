@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, ArrowUp, ArrowUpDown, BadgeCheck, CircleDashed, Download, ExternalLink, FileUp, ListTree, Pencil, Plus, Search, SearchX, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BadgeCheck, CircleDashed, Download, ExternalLink, FileUp, ListTree, Package, Pencil, Plus, Search, SearchX, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CsvImport } from "@/components/CsvImport";
 import { useData } from "@/components/DataProvider";
@@ -49,6 +49,22 @@ function InlineNumber({ value, step, onSave, label }: { value: number; step: str
   );
 }
 
+/** Product photo on a white tile (store photos are shot on white), or a box icon while there's none. */
+function PartThumb({ src }: { src?: string }) {
+  const [broken, setBroken] = useState(false);
+  const show = src && src !== "none" && !broken;
+  return (
+    <div className={cx("grid size-11 shrink-0 place-items-center overflow-hidden rounded-md border border-line", show ? "bg-white" : "bg-panel2")}>
+      {show ? (
+        // eslint-disable-next-line @next/next/no-img-element -- photos come from any store's CDN
+        <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="size-full object-contain p-0.5" />
+      ) : (
+        <Package className="size-4 text-line-strong" aria-hidden />
+      )}
+    </div>
+  );
+}
+
 export default function BomPage() {
   const { parts, payments, isStaff, isMentor, savePart, deletePart } = useData();
   const [q, setQ] = useState("");
@@ -72,6 +88,26 @@ export default function BomPage() {
   const subsystems = useMemo(() => [...new Set(parts.map((p) => p.subsystem).filter(Boolean))].sort(), [parts]);
   const vendors = useMemo(() => [...new Set(parts.map((p) => canonicalVendor(p.vendor)).filter(Boolean))].sort(), [parts]);
   const paid = useMemo(() => paidByPart(payments), [payments]);
+
+  // Staff browsers fill in missing product photos in the background, a few at a time, once per part.
+  const looked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!isStaff) return;
+    const todo = parts.filter((p) => p.image_url === "" && !looked.current.has(p.id));
+    todo.forEach((p) => looked.current.add(p.id));
+    let i = 0;
+    const worker = async () => {
+      for (let p = todo[i++]; p; p = todo[i++]) {
+        // With a link: read its photo. Without one: search the FRC stores by name and fill in the link too.
+        const body = JSON.stringify(p.product_url ? { url: p.product_url } : { name: p.name, vendor: p.vendor });
+        const res = await fetch("/api/part-image", { method: "POST", headers: { "content-type": "application/json" }, body }).catch(() => null);
+        if (!res?.ok) continue; // stays '' and is tried again next visit
+        const { image, url } = (await res.json()) as { image: string | null; url?: string | null };
+        await savePart(url && !p.product_url ? { image_url: image ?? "none", product_url: url } : { image_url: image ?? "none" }, p.id);
+      }
+    };
+    for (let w = 0; w < 3; w++) void worker();
+  }, [parts, isStaff, savePart]);
 
   // "/" jumps to search, like most data tools.
   useEffect(() => {
@@ -316,18 +352,23 @@ export default function BomPage() {
                     )}
                     {g.parts.map((p) => (
                       <tr key={p.id} className="transition-colors duration-100 hover:bg-panel2/40">
-                        <Td className="max-w-72">
-                          <div className="flex items-center gap-1.5">
-                            <button className="truncate rounded text-left font-medium underline-offset-4 hover:text-accent hover:underline" onClick={() => setEditing(p)}>
-                              {p.name}
-                            </button>
-                            {p.product_url && (
-                              <a href={p.product_url} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded text-muted transition-colors hover:text-accent" aria-label={`Product page for ${p.name}`}>
-                                <ExternalLink className="size-3.5" />
-                              </a>
-                            )}
+                        <Td className="max-w-80">
+                          <div className="flex items-center gap-3">
+                            <PartThumb key={p.image_url} src={p.image_url} />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <button className="truncate rounded text-left font-medium underline-offset-4 hover:text-accent hover:underline" onClick={() => setEditing(p)}>
+                                  {p.name}
+                                </button>
+                                {p.product_url && (
+                                  <a href={p.product_url} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded text-muted transition-colors hover:text-accent" aria-label={`Product page for ${p.name}`}>
+                                    <ExternalLink className="size-3.5" />
+                                  </a>
+                                )}
+                              </div>
+                              {p.description && <div className="mt-0.5 truncate text-xs text-muted">{p.description}</div>}
+                            </div>
                           </div>
-                          {p.description && <div className="mt-0.5 truncate text-xs text-muted">{p.description}</div>}
                         </Td>
                         {!section && <Td className="whitespace-nowrap text-muted">{p.section}</Td>}
                         <Td className="whitespace-nowrap text-muted">{p.subsystem || "—"}</Td>
