@@ -23,6 +23,8 @@ export interface Part {
   date_ordered: string | null;
   date_arrived: string | null;
   notes: string;
+  /** Product photo: '' = not looked up yet, 'none' = nothing found, else its address (migration 0005). */
+  image_url?: string;
   request_id?: string | null;
   created_at?: string;
   updated_at?: string;
