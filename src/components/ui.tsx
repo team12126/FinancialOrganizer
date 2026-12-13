@@ -14,23 +14,22 @@ const variants: Record<Variant, string> = {
   danger: "cut bg-red-500/15 text-red-300 hover:bg-red-500 hover:text-paper focus-visible:bg-red-500 focus-visible:text-paper",
 };
 
+/** Button looks, for links that should match. */
+export const buttonClass = (variant: Variant = "secondary", size: "md" | "icon" = "md", className?: string) =>
+  cx(
+    "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap transition-[background-color,color,transform] duration-150 [--cut:0.5rem] active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
+    size === "icon" ? "size-8" : "h-9 px-4 text-xs font-semibold tracking-[0.08em] uppercase",
+    variants[variant],
+    className,
+  );
+
 export function Button({
-  variant = "secondary",
-  size = "md",
+  variant,
+  size,
   className,
   ...p
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "md" | "icon" }) {
-  return (
-    <button
-      {...p}
-      className={cx(
-        "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap transition-[background-color,color,transform] duration-150 [--cut:0.5rem] active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
-        size === "icon" ? "size-8" : "h-9 px-4 text-xs font-semibold tracking-[0.08em] uppercase",
-        variants[variant],
-        className,
-      )}
-    />
-  );
+  return <button {...p} className={buttonClass(variant, size, className)} />;
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
@@ -153,7 +152,8 @@ export function Price({ value, status }: { value: number; status: PriceStatus })
   );
 }
 
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+/** A dialog in the middle of the page, or with `side`, a full-height panel on the right. */
+export function Modal({ title, onClose, children, wide, side }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; side?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -162,11 +162,13 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, [onClose]);
   useEffect(() => {
     // Move focus into the dialog so keyboard users start inside it.
+    const opener = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>("input, select, textarea");
     (first ?? ref.current)?.focus();
+    return () => opener?.focus({ preventScroll: true }); // and back to where they were
   }, []);
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 sm:p-10" onMouseDown={onClose}>
+    <div className={cx("fixed inset-0 z-50 flex bg-black/70", side ? "justify-end" : "items-start justify-center overflow-y-auto p-4 sm:p-10")} onMouseDown={onClose}>
       <div
         ref={ref}
         tabIndex={-1}
@@ -174,13 +176,13 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         aria-modal="true"
         aria-label={title}
         className={cx(
-          "w-full rounded-lg border border-line-strong bg-bg shadow-[0_24px_64px_-16px_rgba(0,0,0,0.8)] outline-none",
-          wide ? "max-w-5xl" : "max-w-2xl",
+          "w-full border-line-strong bg-bg shadow-[0_24px_64px_-16px_rgba(0,0,0,0.8)] outline-none",
+          side ? "h-full max-w-lg overflow-y-auto border-l transition-transform duration-200 ease-out starting:translate-x-8" : cx("rounded-lg border", wide ? "max-w-5xl" : "max-w-2xl"),
         )}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-line py-3 pr-3 pl-5">
-          <h2 className="font-semibold">{title}</h2>
+        <div className={cx("flex items-center justify-between gap-3 border-b border-line py-3 pr-3 pl-5", side && "sticky top-0 z-10 bg-bg")}>
+          <h2 className={cx("min-w-0 font-semibold break-words", side && "text-lg leading-snug")}>{title}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
             <X className="size-4" />
           </Button>

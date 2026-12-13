@@ -45,8 +45,9 @@ export function PartForm({ part, section, onClose }: { part?: Part; section?: st
   const { savePart, isStaff, payments, addPayment, deletePayment } = useData();
   const [form, setForm] = useState<PartInput>(() => {
     if (!part) return emptyPart(section);
-    const { id: _i, created_at: _c, updated_at: _u, request_id: _r, ...rest } = part;
-    void [_i, _c, _u, _r];
+    // image_url stays out: sending the old photo back would stop a changed product link from getting a new one.
+    const { id: _i, created_at: _c, updated_at: _u, request_id: _r, image_url: _p, ...rest } = part;
+    void [_i, _c, _u, _r, _p];
     return rest;
   });
   const [error, setError] = useState<string | null>(null);

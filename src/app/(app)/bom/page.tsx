@@ -1,24 +1,22 @@
 "use client";
-import { ArrowDown, ArrowUp, ArrowUpDown, BadgeCheck, CircleDashed, Download, ExternalLink, FileUp, ListTree, Package, Pencil, Plus, Search, SearchX, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileUp, ListTree, Plus, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CsvImport } from "@/components/CsvImport";
 import { useData } from "@/components/DataProvider";
+import { PartDetails, PartPhoto } from "@/components/PartDetails";
 import { PartForm } from "@/components/PartForm";
-import { Button, Card, Empty, Modal, Money, PageHeader, Price, StatusBadge, StatusSelect, Td, Th, cx } from "@/components/ui";
+import { Button, Card, Empty, Modal, PageHeader, Price, StatusBadge, StatusSelect, Td, Th, cx } from "@/components/ui";
 import { downloadCsv } from "@/lib/csv";
 import { canonicalVendor, money, paidByPart, partTotal, sumTotals } from "@/lib/finance";
 import { bomExportRows } from "@/lib/importer";
 import { DEFAULT_SECTIONS, PURCHASING_STATUSES, type Part, type PartInput } from "@/lib/types";
 
-type SortKey = "name" | "quantity" | "unit_price" | "total" | "subsystem" | "vendor";
+type SortKey = "name" | "quantity" | "total";
 type GroupKey = "" | "subsystem" | "vendor" | "purchasing_status";
 
 const sorters: Record<SortKey, (a: Part, b: Part) => number> = {
   name: (a, b) => a.name.localeCompare(b.name),
-  subsystem: (a, b) => a.subsystem.localeCompare(b.subsystem),
-  vendor: (a, b) => a.vendor.localeCompare(b.vendor),
   quantity: (a, b) => a.quantity - b.quantity,
-  unit_price: (a, b) => a.unit_price - b.unit_price,
   total: (a, b) => partTotal(a) - partTotal(b),
 };
 
@@ -49,24 +47,8 @@ function InlineNumber({ value, step, onSave, label }: { value: number; step: str
   );
 }
 
-/** Product photo on a white tile (store photos are shot on white), or a box icon while there's none. */
-function PartThumb({ src }: { src?: string }) {
-  const [broken, setBroken] = useState(false);
-  const show = src && src !== "none" && !broken;
-  return (
-    <div className={cx("grid size-11 shrink-0 place-items-center overflow-hidden rounded-md border border-line", show ? "bg-white" : "bg-panel2")}>
-      {show ? (
-        // eslint-disable-next-line @next/next/no-img-element -- photos come from any store's CDN
-        <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="size-full object-contain p-0.5" />
-      ) : (
-        <Package className="size-4 text-line-strong" aria-hidden />
-      )}
-    </div>
-  );
-}
-
 export default function BomPage() {
-  const { parts, payments, isStaff, isMentor, savePart, deletePart } = useData();
+  const { parts, payments, isStaff, savePart } = useData();
   const [q, setQ] = useState("");
   const [subsystem, setSubsystem] = useState("");
   const [vendor, setVendor] = useState("");
@@ -75,7 +57,9 @@ export default function BomPage() {
   const [groupBy, setGroupBy] = useState<GroupKey>("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "name", dir: 1 });
   const [editing, setEditing] = useState<Part | "new" | null>(null);
-  const [details, setDetails] = useState(false);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const viewing = parts.find((p) => p.id === viewingId);
+  const [showFilters, setShowFilters] = useState(false);
   const [importing, setImporting] = useState(false);
   const [section, setSection] = useState(""); // "" = All
   // shortcut: a new empty section only lives in this page's state until a part is added to it; add a sections table if empty tabs must persist.
@@ -89,12 +73,12 @@ export default function BomPage() {
   const vendors = useMemo(() => [...new Set(parts.map((p) => canonicalVendor(p.vendor)).filter(Boolean))].sort(), [parts]);
   const paid = useMemo(() => paidByPart(payments), [payments]);
 
-  // Staff browsers fill in missing product photos in the background, a few at a time, once per part.
+  // Staff browsers fill in missing product photos in the background, a few at a time, once per part and link.
   const looked = useRef(new Set<string>());
   useEffect(() => {
     if (!isStaff) return;
-    const todo = parts.filter((p) => p.image_url === "" && !looked.current.has(p.id));
-    todo.forEach((p) => looked.current.add(p.id));
+    const todo = parts.filter((p) => p.image_url === "" && !looked.current.has(p.id + p.product_url));
+    todo.forEach((p) => looked.current.add(p.id + p.product_url));
     let i = 0;
     const worker = async () => {
       for (let p = todo[i++]; p; p = todo[i++]) {
@@ -148,10 +132,11 @@ export default function BomPage() {
   }, [rows, groupBy]);
 
   const activeFilters = [q.trim(), subsystem, vendor, status, priceFilter].filter(Boolean).length;
+  const hiddenFilters = [subsystem, vendor, priceFilter].filter(Boolean).length;
   const filtered = rows.length !== tabParts.length;
   const subtotal = sumTotals(rows);
   const estimated = sumTotals(rows.filter((p) => p.price_status === "Estimated"));
-  const colCount = 8 +(section ? 0 : 1) + (isStaff ? 1 : 0) + (details ? 5 : 0);
+  const colCount = 4;
 
   const update = (p: Part, patch: Partial<PartInput>) => {
     if (patch.purchasing_status === "Ordered" && !p.date_ordered) patch.date_ordered = new Date().toISOString().slice(0, 10);
@@ -243,52 +228,56 @@ export default function BomPage() {
         )}
       </div>
 
-      <Card className="mb-4 flex flex-wrap items-center gap-2 p-3">
-        <label className="relative min-w-52 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
-          <input
-            ref={searchRef}
-            className="w-full pr-9 pl-8"
-            placeholder="Search parts and descriptions"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setQ("")}
-            aria-label="Search parts"
-          />
-          <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-muted sm:block">/</kbd>
-        </label>
-        <select value={subsystem} onChange={(e) => setSubsystem(e.target.value)} aria-label="Filter by subsystem" className={cx(subsystem && "border-accent/60")}>
-          <option value="">All subsystems</option>
-          {subsystems.map((s) => <option key={s}>{s}</option>)}
-        </select>
-        <select value={vendor} onChange={(e) => setVendor(e.target.value)} aria-label="Filter by vendor" className={cx(vendor && "border-accent/60")}>
-          <option value="">All vendors</option>
-          {vendors.map((s) => <option key={s}>{s}</option>)}
-        </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status" className={cx(status && "border-accent/60")}>
-          <option value="">All statuses</option>
-          {PURCHASING_STATUSES.map((s) => <option key={s}>{s}</option>)}
-        </select>
-        <select value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} aria-label="Filter by price verification" className={cx(priceFilter && "border-accent/60")}>
-          <option value="">Verified & estimated</option>
-          <option>Verified</option>
-          <option>Estimated</option>
-        </select>
-        {activeFilters > 0 && (
-          <Button variant="ghost" onClick={clear}>
-            <X className="size-4" /> Clear {activeFilters}
-          </Button>
-        )}
-        <div className="ml-auto flex items-center gap-3">
-          <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupKey)} aria-label="Group rows">
-            <option value="">No grouping</option>
-            <option value="subsystem">Group by subsystem</option>
-            <option value="vendor">Group by vendor</option>
-            <option value="purchasing_status">Group by status</option>
-          </select>
-          <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted">
-            <input type="checkbox" checked={details} onChange={(e) => setDetails(e.target.checked)} /> More columns
+      <Card className="mb-4 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-52 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
+            <input
+              ref={searchRef}
+              className="w-full pr-9 pl-8"
+              placeholder="Search parts and descriptions"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setQ("")}
+              aria-label="Search parts"
+            />
+            <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-muted sm:block">/</kbd>
           </label>
+          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status" className={cx(status && "border-accent/60")}>
+            <option value="">All statuses</option>
+            {PURCHASING_STATUSES.map((s) => <option key={s}>{s}</option>)}
+          </select>
+          <Button onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="bom-filters">
+            <SlidersHorizontal className="size-4" /> Filters{hiddenFilters > 0 && ` (${hiddenFilters})`}
+          </Button>
+          {activeFilters > 0 && (
+            <Button variant="ghost" onClick={clear}>
+              <X className="size-4" /> Clear {activeFilters}
+            </Button>
+          )}
+        </div>
+        <div id="bom-filters" hidden={!showFilters} className="mt-3 border-t border-line pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={subsystem} onChange={(e) => setSubsystem(e.target.value)} aria-label="Filter by subsystem" className={cx(subsystem && "border-accent/60")}>
+              <option value="">All subsystems</option>
+              {subsystems.map((s) => <option key={s}>{s}</option>)}
+            </select>
+            <select value={vendor} onChange={(e) => setVendor(e.target.value)} aria-label="Filter by vendor" className={cx(vendor && "border-accent/60")}>
+              <option value="">All vendors</option>
+              {vendors.map((s) => <option key={s}>{s}</option>)}
+            </select>
+            <select value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} aria-label="Filter by price verification" className={cx(priceFilter && "border-accent/60")}>
+              <option value="">Verified & estimated</option>
+              <option>Verified</option>
+              <option>Estimated</option>
+            </select>
+            <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupKey)} aria-label="Group rows">
+              <option value="">No grouping</option>
+              <option value="subsystem">Group by subsystem</option>
+              <option value="vendor">Group by vendor</option>
+              <option value="purchasing_status">Group by status</option>
+            </select>
+          </div>
         </div>
       </Card>
 
@@ -308,31 +297,14 @@ export default function BomPage() {
         </Empty>
       ) : (
         <Card className="overflow-hidden">
-          <div className="max-h-[70vh] overflow-auto">
+          <div className="max-h-[80vh] overflow-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr>
                   {sortTh("name", "Part")}
-                  {!section && <Th>Section</Th>}
-                  {sortTh("subsystem", "Subsystem")}
-                  {sortTh("vendor", "Vendor")}
-                  {sortTh("quantity", "Qty", "text-right")}
-                  {sortTh("unit_price", "Unit price", "text-right")}
-                  {sortTh("total", "Total", "text-right")}
-                  <Th>Status</Th>
-                  {isStaff && <Th className="text-right">Paid</Th>}
-                  {details && (
-                    <>
-                      <Th>Requested</Th>
-                      <Th>Approved</Th>
-                      <Th>Ordered</Th>
-                      <Th>Arrived</Th>
-                      <Th>Notes</Th>
-                    </>
-                  )}
-                  <Th>
-                    <span className="sr-only">Actions</span>
-                  </Th>
+                  {sortTh("quantity", "Qty", "text-right max-md:hidden")}
+                  {sortTh("total", "Total", "text-right max-md:hidden")}
+                  <Th className="max-md:hidden">Status</Th>
                 </tr>
               </thead>
               <tbody>
@@ -352,55 +324,37 @@ export default function BomPage() {
                     )}
                     {g.parts.map((p) => (
                       <tr key={p.id} className="transition-colors duration-100 hover:bg-panel2/40">
-                        <Td className="max-w-80">
-                          <div className="flex items-center gap-3">
-                            <PartThumb key={p.image_url} src={p.image_url} />
+                        <Td className="relative w-full">
+                          <div className="flex items-center gap-4">
+                            <PartPhoto key={p.image_url} src={p.image_url} className="size-24 md:size-36" />
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <button className="truncate rounded text-left font-medium underline-offset-4 hover:text-accent hover:underline" onClick={() => setEditing(p)}>
-                                  {p.name}
-                                </button>
-                                {p.product_url && (
-                                  <a href={p.product_url} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded text-muted transition-colors hover:text-accent" aria-label={`Product page for ${p.name}`}>
-                                    <ExternalLink className="size-3.5" />
-                                  </a>
-                                )}
+                              {/* The button's ::after covers the whole cell, so the photo is clickable too. */}
+                              <button
+                                className="line-clamp-2 text-left text-base font-medium break-words underline-offset-4 after:absolute after:inset-0 hover:text-accent hover:underline md:text-lg"
+                                onClick={() => setViewingId(p.id)}
+                              >
+                                {p.name}
+                              </button>
+                              <div className="mt-1 text-sm text-muted">{[p.vendor, p.subsystem].filter(Boolean).join(" · ")}</div>
+                              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 md:hidden">
+                                <span className="num text-muted">Qty {p.quantity}</span>
+                                <Price value={partTotal(p)} status={p.price_status} />
+                                <StatusBadge status={p.purchasing_status} />
                               </div>
-                              {p.description && <div className="mt-0.5 truncate text-xs text-muted">{p.description}</div>}
                             </div>
                           </div>
                         </Td>
-                        {!section && <Td className="whitespace-nowrap text-muted">{p.section}</Td>}
-                        <Td className="whitespace-nowrap text-muted">{p.subsystem || "—"}</Td>
-                        <Td className="whitespace-nowrap text-muted">{p.vendor || "—"}</Td>
-                        <Td className="text-right">
+                        <Td className="text-right max-md:hidden">
                           {isStaff ? (
                             <InlineNumber label={`Quantity of ${p.name}`} value={Number(p.quantity)} step="any" onSave={(n) => update(p, { quantity: n })} />
                           ) : (
                             <span className="num">{p.quantity}</span>
                           )}
                         </Td>
-                        <Td className="text-right">
-                          {isStaff ? (
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                title={`${p.price_status} price. Click to mark ${p.price_status === "Verified" ? "estimated" : "verified"}.`}
-                                aria-label={`${p.price_status} price for ${p.name}; toggle`}
-                                onClick={() => update(p, { price_status: p.price_status === "Verified" ? "Estimated" : "Verified" })}
-                                className="rounded p-0.5 transition-colors hover:bg-panel2"
-                              >
-                                {p.price_status === "Verified" ? <BadgeCheck className="size-4 text-emerald-400" /> : <CircleDashed className="size-4 text-muted" />}
-                              </button>
-                              <InlineNumber label={`Unit price of ${p.name}`} value={Number(p.unit_price)} step="0.01" onSave={(n) => update(p, { unit_price: n })} />
-                            </div>
-                          ) : (
-                            <Price value={Number(p.unit_price)} status={p.price_status} />
-                          )}
-                        </Td>
-                        <Td className="text-right font-semibold whitespace-nowrap">
+                        <Td className="text-right text-base font-semibold whitespace-nowrap max-md:hidden">
                           <Price value={partTotal(p)} status={p.price_status} />
                         </Td>
-                        <Td>
+                        <Td className="max-md:hidden">
                           {isStaff ? (
                             <StatusSelect
                               value={p.purchasing_status}
@@ -410,39 +364,6 @@ export default function BomPage() {
                           ) : (
                             <StatusBadge status={p.purchasing_status} />
                           )}
-                        </Td>
-                        {isStaff && (
-                          <Td className="text-right">
-                            <Money value={(paid.get(p.id) ?? 0) / 100} className={(paid.get(p.id) ?? 0) > 0 ? "text-zinc-300" : "text-muted"} />
-                          </Td>
-                        )}
-                        {details && (
-                          <>
-                            <Td className="text-muted">{p.requested_by}</Td>
-                            <Td className="text-muted">{p.approved_by}</Td>
-                            <Td className="num whitespace-nowrap text-muted">{p.date_ordered}</Td>
-                            <Td className="num whitespace-nowrap text-muted">{p.date_arrived}</Td>
-                            <Td className="max-w-60 truncate text-muted">{p.notes}</Td>
-                          </>
-                        )}
-                        <Td>
-                          <div className="flex justify-end gap-0.5">
-                            <Button variant="ghost" size="icon" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`} title="Edit">
-                              <Pencil className="size-4" />
-                            </Button>
-                            {isMentor && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`Delete ${p.name}`}
-                                title="Delete"
-                                className="hover:text-red-400"
-                                onClick={() => confirm(`Delete "${p.name}"? Recorded payments are kept as general expenses.`) && deletePart(p.id)}
-                              >
-                                <Trash2 className="size-4" />
-                              </Button>
-                            )}
-                          </div>
                         </Td>
                       </tr>
                     ))}
@@ -490,6 +411,8 @@ export default function BomPage() {
           <CsvImport section={target} />
         </Modal>
       )}
+      {/* Hidden while editing, so closing the form returns to the updated details. */}
+      {viewing && !editing && <PartDetails part={viewing} paid={(paid.get(viewing.id) ?? 0) / 100} onEdit={() => setEditing(viewing)} onClose={() => setViewingId(null)} />}
       {editing && <PartForm part={editing === "new" ? undefined : editing} section={target} onClose={() => setEditing(null)} />}
     </>
   );
